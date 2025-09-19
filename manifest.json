@@ -1,0 +1,45 @@
+{
+    "manifest_version": 3,
+    "name": "FB Marketplace Deal Checker",
+    "version": "1.0.3",
+    "description": "Checks Facebook Marketplace listings against web prices and summarizes condition via OpenAI to produce a Deal Score.",
+    "icons": {
+        "16": "icon16.png",
+        "48": "icon48.png",
+        "128": "icon128.png"
+    },
+    "permissions": [
+        "storage",
+        "activeTab",
+        "scripting"
+    ],
+    "host_permissions": [
+        "https://*.facebook.com/*",
+        "https://www.google.com/*",
+        "https://www.amazon.com/*",
+        "https://www.ebay.com/*",
+        "*://*/*"
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "https://www.facebook.com/marketplace/*",
+                "https://m.facebook.com/marketplace/*",
+                "https://*.facebook.com/marketplace/*"
+            ],
+            "js": [
+                "content_script.js"
+            ],
+            "run_at": "document_end"
+        }
+    ],
+    "background": {
+        "service_worker": "background.js",
+        "type": "module"
+    },
+    "action": {
+        "default_title": "Deal Check",
+        "default_popup": "popup.html"
+    },
+    "options_page": "options.html"
+}
