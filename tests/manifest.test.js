@@ -11,8 +11,12 @@ describe("manifest.json", () => {
         const hosts = [...(manifest.host_permissions || []), ...(manifest.optional_host_permissions || [])];
         assert.equal(hosts.includes("*://*/*"), false);
         assert.equal(hosts.includes("<all_urls>"), false);
-        assert.ok(manifest.host_permissions.includes("https://api.openai.com/*"));
+        assert.equal(manifest.name, "Deal Checker for Facebook Marketplace");
+        assert.equal(manifest.host_permissions.includes("https://api.openai.com/*"), false);
+        assert.ok(manifest.optional_host_permissions.includes("https://api.openai.com/*"));
         assert.ok(manifest.optional_host_permissions.includes("https://api.anthropic.com/*"));
+        assert.ok(manifest.optional_host_permissions.includes("https://generativelanguage.googleapis.com/*"));
+        assert.ok(manifest.host_permissions.includes("https://*.facebook.com/*"));
     });
 
     it("loads shared content scripts before content_script.js", () => {

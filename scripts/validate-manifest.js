@@ -24,13 +24,28 @@ const requiredHosts = [
     "https://*.facebook.com/*",
     "https://www.google.com/*",
     "https://www.amazon.com/*",
-    "https://www.ebay.com/*",
-    "https://api.openai.com/*"
+    "https://www.ebay.com/*"
 ];
 for (const host of requiredHosts) {
     if (!hostPermissions.includes(host)) {
         errors.push(`missing host permission: ${host}`);
     }
+}
+
+const optionalHostsRequired = [
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+];
+for (const host of optionalHostsRequired) {
+    if (!optionalHosts.includes(host)) {
+        errors.push(`missing optional host permission: ${host}`);
+    }
+}
+if (hostPermissions.includes("https://api.openai.com/*")) {
+    errors.push("https://api.openai.com/* should be optional, not a required host permission");
 }
 
 const contentJs = manifest.content_scripts?.[0]?.js || [];

@@ -55,7 +55,7 @@ export const LLM_PROVIDERS = {
         defaultModel: "gpt-4o-mini",
         requiresKey: true,
         origins: ["https://api.openai.com/*"],
-        optional: false,
+        optional: true,
         async summarize({ apiKey, model, title, description }) {
             if (!apiKey) return missingKeyResult("OpenAI");
             try {
@@ -211,7 +211,33 @@ export function migrateLlmSettings(stored = {}) {
     };
 }
 
+export async function hasOptionalHostPermission(origins = []) {
+    if (!origins.length) return true;
+    try {
+        if (typeof chrome === "undefined" || !chrome.permissions?.contains) return true;
+        return await chrome.permissions.contains({ origins });
+    } catch (_) {
+        return false;
+    }
+}
+
+export function providerNeedsHostPermission({ provider, apiKey }) {
+    const selected = getProvider(provider);
+    if (!selected.origins?.length) return false;
+    if (selected.requiresKey && !apiKey) return false;
+    return true;
+}
+
 export async function summarizeCondition({ provider, apiKey, model, title, description, baseUrl }) {
     const selected = getProvider(provider);
+    if (providerNeedsHostPermission({ provider: selected.id, apiKey })) {
+        const allowed = await hasOptionalHostPermission(selected.origins);
+        if (!allowed) {
+            return {
+                summary: `(${selected.name} host permission not granted)`,
+                conditionFactor: 0.9
+            };
+        }
+    }
     return selected.summarize({ apiKey, model, title, description, baseUrl });
 }
