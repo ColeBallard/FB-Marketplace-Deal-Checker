@@ -30,6 +30,23 @@ input {
     border: 1px solid #ccc;
 }
 
+.secret-field {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.secret-field input {
+    flex: 1;
+    min-width: 0;
+}
+
+.secret-field button {
+    margin-top: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 button {
     margin-top: 10px;
     padding: 8px 12px;

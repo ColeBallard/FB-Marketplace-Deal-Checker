@@ -5,6 +5,17 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 
+document.getElementById('toggleApiKey').addEventListener('click', () => {
+    const input = document.getElementById('apiKey');
+    const toggle = document.getElementById('toggleApiKey');
+    const showing = input.type === 'password';
+    input.type = showing ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', showing ? 'true' : 'false');
+    toggle.setAttribute('aria-label', showing ? 'Hide API key' : 'Show API key');
+    toggle.textContent = showing ? 'Hide' : 'Show';
+});
+
+
 document.getElementById('save').addEventListener('click', async () => {
     const apiKey = document.getElementById('apiKey').value.trim();
     const model = document.getElementById('model').value.trim();
