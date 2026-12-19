@@ -7,8 +7,7 @@ body:
     attributes:
       value: |
         Facebook changes its Marketplace markup often, which can break the selectors the extension uses to read listings.
-        Current selectors in `getListingInfo` (`content_script.js`): title `h1 span`, price `h1 ~ div span`, location `a[href*='/marketplace/'] span`, details = first `span` containing `Price:`.
-        The popup (`collectOnPage` in `popup.js`) uses different logic: `h1, h2` for the title and the first `$...` amount in the page text for the price.
+        Selectors live in `listing_extract.js` (`SELECTORS` / `extractListingInfo`). Both the floating button and the popup use that shared extractor, with ordered fallbacks for title, price, location, and description.
   - type: checkboxes
     id: fields
     attributes:

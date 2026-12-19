@@ -11,14 +11,16 @@
 <body>
     <div class="wrap">
         <h1>Deal Check</h1>
-        <p class="sub">Run pricing research for the current tab. (Works best on Marketplace item pages.)</p>
+        <p class="note">Price comps and Deal Score work with no API key. An LLM key is optional and only used for AI condition summaries.</p>
+        <p class="sub">Run pricing research for the current tab. Works best on Marketplace item pages.</p>
         <label>Override query (optional)
             <input id="query" placeholder="e.g. ASUS ROG Zephyrus G14 RTX 4060" />
         </label>
         <button id="run">Run</button>
         <div id="out"></div>
-        <p class="sub"><a href="options.html" target="_blank">Options: OpenAI key & model</a></p>
+        <p class="sub"><a href="options.html" target="_blank">Options: AI provider (optional)</a></p>
     </div>
+    <script src="html.js"></script>
     <script src="popup.js"></script>
 </body>
 

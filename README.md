@@ -5,7 +5,15 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Good first issues](https://img.shields.io/github/issues/ColeBallard/FB-Marketplace-Deal-Checker/good%20first%20issue?label=good%20first%20issues)](https://github.com/ColeBallard/FB-Marketplace-Deal-Checker/labels/good%20first%20issue)
 
-A Chrome extension that adds a one-click **Deal Check** for Facebook Marketplace listings. It reads the listing's title and price, searches the web (Google Shopping, Amazon, and eBay) to estimate market prices, optionally asks OpenAI to summarize the item's condition, and produces a **Deal Score** from 0 to 100 so you can quickly tell whether a listing is under, at, or above market.
+A Chrome extension that adds a one-click **Deal Check** for Facebook Marketplace listings. It reads the listing's title and price, searches the web (Google Shopping, Amazon, and eBay) to estimate market prices, optionally asks an LLM to summarize the item's condition, and produces a **Deal Score** from 0 to 100 so you can quickly tell whether a listing is under, at, or above market.
+
+**Price comps and Deal Score work out of the box with no API key.** Adding an LLM API key is completely optional and only used for AI condition summaries.
+
+![Deal Check popup](docs/images/popup.png)
+
+![Deal Check overlay on a Marketplace listing](docs/images/overlay.png)
+
+![Options page](docs/images/options.png)
 
 ## Features
 
@@ -15,8 +23,8 @@ A Chrome extension that adds a one-click **Deal Check** for Facebook Marketplace
 - Shows the best, average, and median market price, the number of price samples, and per-provider price samples.
 - Calculates a **Deal Score** (0–100) based on how the listing price compares with the market average and best price, scaled by the AI-rated condition.
 - Popup lets you override the search query (for example, to search for a more specific model).
-- Options page to save your own OpenAI API key and model name, stored locally in `chrome.storage.local`.
-- Plain JavaScript with no build step and no dependencies.
+- Options page to choose an optional AI provider (OpenAI by default, plus Anthropic Claude, Google Gemini, or local Ollama). Keys and model names are stored locally in `chrome.storage.local`.
+- Plain JavaScript with no build step and no runtime dependencies.
 
 ## Install (Developer Mode)
 
@@ -31,14 +39,17 @@ The extension isn't published to the Chrome Web Store yet, so install it unpacke
 4. Click **Load unpacked** and select the repository folder (the folder containing `manifest.json`).
 5. Optionally pin the extension from the puzzle-piece menu in the toolbar.
 
-## Setup: OpenAI API key (optional)
+You can also download a release zip from GitHub Releases, unzip it, and load the unpacked folder.
 
-The OpenAI key is only used to summarize the listing's condition. Without a key, deal checks still run and a default condition factor of 90% is used.
+## Setup: AI API key (optional)
 
-1. Right-click the extension icon and choose **Options**, or open the popup and click **Options: OpenAI key & model**.
-2. Paste your OpenAI API key into **OpenAI API Key**. The field is masked by default; use **Show** if you need to check what you entered.
-3. Optionally enter a model name in **Model** (defaults to `gpt-4o-mini`).
-4. Click **Save**. The key and model are stored locally in your browser with `chrome.storage.local` and are only sent to the OpenAI API.
+Price comparisons and the Deal Score do **not** require an API key. Without a key, deal checks still run and a default condition factor of 90% is used.
+
+1. Right-click the extension icon and choose **Options**, or open the popup and click **Options: AI provider (optional)**.
+2. Leave the provider on **OpenAI**, or choose Anthropic (Claude), Google Gemini, or Ollama.
+3. Optionally paste an API key. The field is masked by default; use **Show** if you need to check what you entered. Ollama does not need a key.
+4. Optionally enter a model name (OpenAI defaults to `gpt-4o-mini`).
+5. Click **Save**. Keys and models are stored locally in your browser with `chrome.storage.local` and are only sent to the selected provider.
 
 ## Usage
 
@@ -49,14 +60,24 @@ The OpenAI key is only used to summarize the listing's condition. Without a key,
 
 ## How it works
 
+- **`listing_extract.js`** holds the shared Facebook Marketplace selectors and listing extraction used by both entry points.
 - **`content_script.js`** runs on Marketplace pages, injects the floating button, reads the listing info from the page, and shows the results overlay.
-- **`popup.js`** reads the listing info from the current tab and runs a check, optionally with an override query.
-- **`background.js`** (the service worker) fetches the Google Shopping, Amazon, and eBay search pages (allowed by the extension's `host_permissions`), extracts dollar prices, computes price statistics, calls OpenAI for a condition summary and condition factor, and calculates the Deal Score.
-- **`options.js`** saves the OpenAI API key and model to `chrome.storage.local`.
+- **`popup.js`** asks the content script (or injects the shared extractor) for listing info and runs a check, optionally with an override query.
+- **`background.js`** (the service worker) fetches the Google Shopping, Amazon, and eBay search pages (allowed by the extension's `host_permissions`), extracts dollar prices, computes price statistics, optionally calls the selected LLM for a condition summary, and calculates the Deal Score.
+- **`options.js`** saves the optional AI provider, API key, and model to `chrome.storage.local`.
 
 ### Deal Score
 
 Starting from 50, the score goes up when the listing is cheaper than the market average and down when it's more expensive (for example, 20% below average gives 70). It gets a +10 bonus if the listing price is at or below the best market price found, is clamped to 0–100, and is then scaled by the condition factor: `score × (0.6 + 0.4 × condition_factor)`. If no market prices are found, the score is 50.
+
+## Development
+
+```bash
+npm test
+npm run package
+```
+
+`npm test` runs the Node unit tests with no extra packages. `npm run package` writes `dist/fb-marketplace-deal-checker-v0.1.0.zip` with only the extension runtime files.
 
 ## Known limitations
 
@@ -66,7 +87,7 @@ Starting from 50, the score goes up when the listing is cheaper than the market 
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up the extension, how its files fit together, the branch/PR workflow, and how to report or fix broken Facebook Marketplace selectors.
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up the extension, how its files fit together, the branch/PR workflow, how to run tests, and how to report or fix broken Facebook Marketplace selectors.
 
 Good places to start:
 

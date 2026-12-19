@@ -1,6 +1,6 @@
 # Contributing to FB Marketplace Deal Checker
 
-Thanks for your interest in helping out! This is a small, build-step-free Manifest V3 Chrome extension written in plain JavaScript, so it's easy to get started: no bundler, no package manager, no dependencies to install.
+Thanks for your interest in helping out! This is a small, build-step-free Manifest V3 Chrome extension written in plain JavaScript. The extension itself has no bundler and no runtime dependencies. Node is only needed to run the unit tests and the packaging script.
 
 By participating in this project you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -18,19 +18,25 @@ If you want to work on an issue, leave a comment on it first so two people don't
 | File | What it does |
 | --- | --- |
 | `manifest.json` | Extension manifest (Manifest V3). Declares permissions, host permissions, the content script, the background service worker, the popup, and the options page. |
-| `content_script.js` | Runs on `facebook.com/marketplace/*` pages. Injects the floating **Deal Check** button, reads the listing title/price/details from the page (`getListingInfo`), sends a `RUN_DEAL_CHECK` message to the background worker, and shows the results overlay (`showOverlay`). |
-| `background.js` | Service worker. Defines the price providers (`PROVIDERS`: Google Shopping, Amazon, eBay), fetches and parses prices from their search pages, computes price stats (`computeStats`), asks OpenAI to summarize the item's condition (`summarizeConditionWithOpenAI`), and calculates the **Deal Score** (`dealScore`). |
-| `popup.html` / `popup.js` | The toolbar popup. Runs a deal check on the current tab (via `chrome.scripting.executeScript`) and supports an optional override search query. |
-| `options.html` / `options.js` | The options page where users save their OpenAI API key and model name to `chrome.storage.local` (`openai_api_key`, `openai_model`). |
+| `listing_extract.js` | Shared Facebook Marketplace selectors and listing extraction (`DealCheckerExtract.extractListingInfo`). Loaded by the content script and reused by the popup. |
+| `html.js` | Shared `escapeHtml()` helper for the overlay and popup. |
+| `pricing.js` | Pure price parsing, bounds, `dedupeCloseValues`, `computeStats`, and `dealScore` helpers. Imported by the service worker and unit tests. |
+| `llm_providers.js` | Provider registry for optional AI condition summaries (OpenAI, Anthropic, Gemini, Ollama). |
+| `content_script.js` | Runs on `facebook.com/marketplace/*` pages. Injects the floating **Deal Check** button, reads listing info through the shared extractor, sends a `RUN_DEAL_CHECK` message, and shows the results overlay. |
+| `background.js` | Service worker. Fetches Google Shopping, Amazon, and eBay results, computes price stats, optionally asks the selected LLM for a condition summary, and calculates the Deal Score. |
+| `popup.html` / `popup.js` | The toolbar popup. Collects listing info from the current tab and supports an optional override search query. |
+| `options.html` / `options.js` | Optional AI provider settings stored in `chrome.storage.local`. |
 | `styles.css` | Shared styles for the popup and options page. |
 | `icon*.png` | Extension icons. |
+| `tests/` | Node unit tests (`npm test`). |
+| `scripts/package.sh` | Builds a release zip of runtime files only (`npm run package`). |
 
 ### How a deal check flows
 
 1. The user clicks the floating **Deal Check** button (handled by `content_script.js`) or **Run** in the popup (handled by `popup.js`).
-2. The listing title, price, and description are collected from the page and sent as a `RUN_DEAL_CHECK` message.
+2. The shared extractor in `listing_extract.js` collects the listing title, parsed price, and description. The floating button sends the description in the `RUN_DEAL_CHECK` payload.
 3. `background.js` searches Google Shopping, Amazon, and eBay for the title (or the popup's override query), extracts dollar prices from each results page, and computes best/average/median prices.
-4. If an OpenAI API key is saved, `background.js` asks OpenAI for a condition summary and a condition factor (0–1). Without a key, a default factor of `0.9` is used.
+4. If an LLM API key is saved (or Ollama is selected), `background.js` asks that provider for a condition summary and a condition factor (0–1). Without a key, a default factor of `0.9` is used. Price comps and Deal Score still run with no key.
 5. `dealScore` combines the listing price, market prices, and condition factor into a score from 0 to 100, which is shown in the overlay or popup.
 
 ## Development setup
@@ -40,13 +46,22 @@ If you want to work on an issue, leave a comment on it first so two people don't
    git clone https://github.com/<your-username>/FB-Marketplace-Deal-Checker.git
    cd FB-Marketplace-Deal-Checker
    ```
-2. **Load the extension in Chrome:**
+2. **Run the unit tests** (Node 18+; no `npm install` required):
+   ```bash
+   npm test
+   ```
+3. **Load the extension in Chrome:**
    1. Open `chrome://extensions`.
    2. Turn on **Developer mode** (top-right toggle).
    3. Click **Load unpacked** and select the repository folder (the one containing `manifest.json`).
    4. Pin the extension from the puzzle-piece menu if you like.
-3. **(Optional) Add an OpenAI API key:** right-click the extension icon → **Options** (or use the Options link in the popup), paste your key, optionally set a model (default `gpt-4o-mini`), and click **Save**. Deal checks still run without a key; the condition summary is simply skipped.
-4. Open a Facebook Marketplace item page (`facebook.com/marketplace/item/...`) and click the floating **Deal Check** button, or open the popup and click **Run**.
+4. **(Optional) Add an LLM API key:** right-click the extension icon → **Options**, choose a provider, paste a key if that provider needs one, and click **Save**. Deal checks still run without a key; the condition summary is simply skipped.
+5. Open a Facebook Marketplace item page (`facebook.com/marketplace/item/...`) and click the floating **Deal Check** button, or open the popup and click **Run**.
+6. **Build a release zip:**
+   ```bash
+   npm run package
+   ```
+   This writes `dist/fb-marketplace-deal-checker-v<version>.zip` containing only the extension runtime files.
 
 ### Tips while developing
 
@@ -62,7 +77,7 @@ If you want to work on an issue, leave a comment on it first so two people don't
    - `feature/<short-name>` for new features or improvements
    - `bug/<short-name>` for bug fixes (including broken selectors)
 2. Make your changes. Keep pull requests focused on one issue where possible.
-3. Test manually in Chrome with the unpacked extension: run a deal check from the floating button **and** from the popup on at least one Marketplace item page.
+3. Run `npm test`, then test manually in Chrome with the unpacked extension: run a deal check from the floating button **and** from the popup on at least one Marketplace item page.
 4. Push your branch to your fork and open a pull request against `main` in this repository.
 5. Fill out the pull request template, link the issue it addresses (for example, `Fixes #12`), and describe how you tested.
 6. A maintainer will review your PR. Please respond to review feedback; small follow-up commits are fine.
@@ -72,6 +87,16 @@ If you want to work on an issue, leave a comment on it first so two people don't
 - Match the existing code style (plain JavaScript, 4-space indentation in most files).
 - Keep the extension dependency-free unless a dependency has been discussed and agreed in an issue first.
 - Update the README if your change affects installation, setup, or user-facing behavior.
+
+## Adding an LLM provider
+
+Condition summaries go through `LLM_PROVIDERS` in `llm_providers.js`. To add a provider:
+
+1. Add an entry with `id`, `name`, `defaultModel`, `requiresKey`, `origins`, and `summarize({ apiKey, model, title, description, baseUrl })`.
+2. Return `{ summary, conditionFactor }` and clamp `conditionFactor` to 0–1. On a missing key or a failed call, return `conditionFactor: 0.9`.
+3. If the provider needs a new host, add it to `optional_host_permissions` in `manifest.json` and request that origin from `options.js` when the user selects the provider. Do not add `*://*/*`.
+4. Add the provider to the selector in `options.html`.
+5. Never log or display API keys.
 
 ## Reporting issues
 
@@ -83,18 +108,18 @@ Use the issue templates:
 
 ### Fixing broken Facebook Marketplace selectors
 
-Facebook frequently changes its Marketplace markup, and the selectors in this extension are intentionally simple, so they can break without warning.
+Facebook frequently changes its Marketplace markup. Selectors live in one place: `SELECTORS` in `listing_extract.js`. Both the floating button and the popup use `extractListingInfo()`, so a layout fix only needs to land there.
 
-Current selectors (see `getListingInfo` in `content_script.js`):
+Each field is an ordered list of fallbacks. The first selector that returns a non-empty value wins. Current fallbacks include:
 
-| Field | Selector / approach |
+| Field | Selectors / approach |
 | --- | --- |
-| Title | `h1 span` |
-| Price | `h1 ~ div span` |
-| Location | `a[href*='/marketplace/'] span` |
-| Details | The first `span` whose text includes `Price:` |
+| Title | `h1 span`, then `h1`, `h2`, `meta[property='og:title']`, then `document.title` |
+| Price | `h1 ~ div span`, then product/OG price meta tags, then the first `$` amount in the page text |
+| Location | `a[href*='/marketplace/'] span`, then profile/location fallbacks |
+| Description | Dedicated description selectors, then the first `span` containing `Price:`, then joined `div, p` text |
 
-The popup uses its own, separate extraction logic in `collectOnPage` in `popup.js` (`h1, h2` for the title and the first `$` amount in the page text for the price), so a layout change may affect one entry point and not the other.
+To add a fallback, insert the new selector at the front of the matching list in `listing_extract.js` and keep the previous selectors after it.
 
 To report a breakage:
 
@@ -106,8 +131,8 @@ To fix a breakage:
 
 1. Create a `bug/<short-name>` branch.
 2. Find a selector that reliably matches the field on the current layout. Prefer stable attributes (for example `aria-label`, `role`, or semantic elements) over generated class names, which change often.
-3. Where practical, add a fallback: try the new selector first, then the previous one, so older layouts keep working.
-4. Check both `content_script.js` and `popup.js` and keep their behavior consistent.
+3. Add the new selector as the first fallback in `listing_extract.js` so older layouts keep working.
+4. Run `npm test` and check a deal check from both the floating button and the popup.
 5. Test on several listings (different categories and price formats) and open a PR describing what changed.
 
 ## Questions
