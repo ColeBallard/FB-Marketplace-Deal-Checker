@@ -7,7 +7,7 @@ const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta
 describe("manifest.json", () => {
     it("is Manifest V3 with tight host permissions", () => {
         assert.equal(manifest.manifest_version, 3);
-        assert.equal(manifest.version, "0.1.0");
+        assert.equal(manifest.version, "0.1.1");
         const hosts = [...(manifest.host_permissions || []), ...(manifest.optional_host_permissions || [])];
         assert.equal(hosts.includes("*://*/*"), false);
         assert.equal(hosts.includes("<all_urls>"), false);
