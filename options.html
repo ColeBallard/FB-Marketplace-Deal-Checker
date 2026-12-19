@@ -8,15 +8,30 @@
     <link rel="stylesheet" href="styles.css" />
 </head>
 
-<body>
-    <div class="wrap">
+<body class="options-page">
+    <div class="wrap options">
         <h1>Options</h1>
-        <label for="apiKey">OpenAI API Key</label>
-        <div class="secret-field">
-            <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
-            <button type="button" id="toggleApiKey" aria-controls="apiKey" aria-pressed="false" aria-label="Show API key">Show</button>
+        <p class="note">Price comps and Deal Score work with no API key. Adding an LLM API key is completely optional and only enables AI condition summaries.</p>
+        <label for="provider">AI provider (optional)</label>
+        <select id="provider">
+            <option value="openai">OpenAI (default)</option>
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="ollama">Ollama (local)</option>
+        </select>
+        <div id="keyBlock">
+            <label for="apiKey">API Key</label>
+            <div class="secret-field">
+                <input id="apiKey" type="password" placeholder="Optional — leave blank to skip AI summaries" autocomplete="off" spellcheck="false" />
+                <button type="button" id="toggleApiKey" aria-controls="apiKey" aria-pressed="false" aria-label="Show API key">Show</button>
+            </div>
         </div>
-        <label>Model (default: gpt-4o-mini)
+        <div id="ollamaBlock" hidden>
+            <label>Ollama base URL
+                <input id="ollamaBaseUrl" placeholder="http://127.0.0.1:11434" />
+            </label>
+        </div>
+        <label>Model
             <input id="model" placeholder="gpt-4o-mini" />
         </label>
         <button id="save">Save</button>

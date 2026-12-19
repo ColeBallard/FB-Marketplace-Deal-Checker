@@ -7,6 +7,32 @@ body {
     padding: 12px;
 }
 
+.wrap.options {
+    width: 420px;
+    padding: 20px;
+}
+
+body.options-page {
+    margin: 0;
+}
+
+.note {
+    background: #eef6ff;
+    color: #123;
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+
+select {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+}
+
 h1 {
     font-size: 16px;
     margin: 0 0 6px;

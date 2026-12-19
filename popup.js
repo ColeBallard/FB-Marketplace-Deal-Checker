@@ -1,62 +1,79 @@
-async function activeTabExec(fn, args = []) {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error('No active tab');
-    return await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        func: fn,
-        args
+const escapeHtml = globalThis.DealCheckerHtml?.escapeHtml || ((s) => String(s ?? ""));
+
+function formatPrice(value) {
+    const n = typeof value === "number" ? value : Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+    if (!Number.isFinite(n) || n <= 0) return "?";
+    return n.toLocaleString("en-US", {
+        minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+        maximumFractionDigits: 2
     });
 }
 
-
-function collectOnPage() {
-    // Same logic as content_script's getListingInfo
-    const title = document.querySelector('h1, h2')?.innerText || document.title;
-    const priceText = document.body.innerText.match(/\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/)?.[0] || '';
-    const price = (() => {
-        const m = priceText.match(/\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/);
-        return m ? parseFloat(m[1].replace(/,/g, '')) : null;
-    })();
-    const desc = [...document.querySelectorAll('div,p')].map(n => n.innerText).join('\n').slice(0, 1500);
-    return { title, price, description: desc };
+async function getActiveTab() {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) throw new Error("No active tab");
+    return tab;
 }
 
+async function collectListing(tab) {
+    try {
+        const res = await chrome.tabs.sendMessage(tab.id, { type: "GET_LISTING_INFO" });
+        if (res?.ok && res.data) return res.data;
+    } catch (_) {
+        // Content script may not be injected yet; fall through to scripting.
+    }
+
+    await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["listing_extract.js"]
+    });
+    const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => globalThis.DealCheckerExtract.extractListingInfo()
+    });
+    return result;
+}
 
 function render(out, data) {
-    const { title, price, query, stats, ai, score, providers } = data;
+    const { title, price, stats, ai, score, providers } = data;
+    const providerHtml = (providers || []).map((p) => {
+        const samples = (p.prices || []).slice(0, 6).map((x) => `$${escapeHtml(x)}`).join(", ");
+        return `<div><b>${escapeHtml(p.provider)}:</b> ${samples}</div>`;
+    }).join("");
+
     out.innerHTML = `
 <div class="blk">
 <div class="ttl">${escapeHtml(title)}</div>
-<div>Listing: <b>$${price || '?'} </b></div>
-${stats?.avg ? `<div>Market avg: <b>$${stats.avg}</b> (best $${stats.best}, n=${stats.sample})</div>` : '<div>No market prices found</div>'}
-<div>Deal Score: <b>${score}</b></div>
-<details><summary>Condition (AI)</summary><div>${escapeHtml(ai?.summary || '')}</div></details>
-<details><summary>Providers</summary>${providers.map(p => `<div><b>${p.provider}:</b> ${p.prices.slice(0, 6).map(x => `$${x}`).join(', ')}</div>`).join('')}</details>
+<div>Listing: <b>$${escapeHtml(formatPrice(price))}</b></div>
+${stats?.avg ? `<div>Market avg: <b>$${escapeHtml(stats.avg)}</b> (best $${escapeHtml(stats.best)}, n=${escapeHtml(stats.sample)})</div>` : "<div>No market prices found</div>"}
+<div>Deal Score: <b>${escapeHtml(score)}</b></div>
+<details><summary>Condition (AI)</summary><div>${escapeHtml(ai?.summary || "")}</div></details>
+<details><summary>Providers</summary>${providerHtml}</details>
 </div>`;
 }
 
-
-function escapeHtml(s) {
-    return String(s || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-}
-
-
-document.getElementById('run').addEventListener('click', async () => {
-    const out = document.getElementById('out');
-    out.textContent = 'Working…';
+document.getElementById("run").addEventListener("click", async () => {
+    const out = document.getElementById("out");
+    out.textContent = "Working…";
     try {
-        const [{ result }] = await activeTabExec(collectOnPage);
-        if (!result?.title || !result?.price) throw new Error('Could not read title/price from page');
-        const qOverride = document.getElementById('query').value.trim();
+        const tab = await getActiveTab();
+        const result = await collectListing(tab);
+        if (!result?.title) throw new Error("Could not read the listing title from this page");
+        if (result.price == null) {
+            throw new Error("Could not parse the listing price. Open a Marketplace item page and try again.");
+        }
+        const qOverride = document.getElementById("query").value.trim();
 
-
-        const payload = {
-            type: 'RUN_DEAL_CHECK',
-            payload: { title: result.title, price: result.price, description: result.description, queryOverride: qOverride || undefined }
-        };
-        const res = await chrome.runtime.sendMessage(payload);
-        if (!res?.ok) throw new Error('Deal check failed');
-
+        const res = await chrome.runtime.sendMessage({
+            type: "RUN_DEAL_CHECK",
+            payload: {
+                title: result.title,
+                price: result.price,
+                description: result.description,
+                queryOverride: qOverride || undefined
+            }
+        });
+        if (!res?.ok) throw new Error(res?.error || "Deal check failed");
 
         render(out, { title: result.title, price: result.price, ...res.data });
     } catch (e) {

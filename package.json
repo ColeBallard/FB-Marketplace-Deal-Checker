@@ -1,0 +1,12 @@
+{
+    "name": "fb-marketplace-deal-checker",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Manifest V3 Chrome extension that scores Facebook Marketplace listings against web prices.",
+    "type": "module",
+    "scripts": {
+        "test": "node --test",
+        "package": "bash scripts/package.sh",
+        "validate:manifest": "node scripts/validate-manifest.js"
+    }
+}

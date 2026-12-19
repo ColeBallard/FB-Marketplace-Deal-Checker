@@ -51,7 +51,7 @@ body:
   - type: dropdown
     id: api_key
     attributes:
-      label: Is an OpenAI API key saved in Options?
+      label: Is an LLM API key saved in Options?
       options:
         - "Yes"
         - "No"
