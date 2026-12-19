@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an idea or improvement for the extension
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve FB Marketplace Deal Checker!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Is your feature request related to a problem?
+      description: e.g. "I'm always frustrated when..."
+    validations:
+      required: false
+  - type: textarea
+    id: solution
+    attributes:
+      label: Describe the solution you'd like
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Describe alternatives you've considered
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the extension does this affect?
+      multiple: true
+      options:
+        - Reading listings from Facebook Marketplace (content_script.js)
+        - Price sources / providers (background.js)
+        - AI condition summary (background.js)
+        - Deal Score calculation (background.js)
+        - Popup (popup.html / popup.js)
+        - Options (options.html / options.js)
+        - Other / not sure
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Would you like to work on this?
+      options:
+        - label: I'd like to help implement this feature.
+          required: false

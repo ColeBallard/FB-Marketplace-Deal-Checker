@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/ColeBallard/FB-Marketplace-Deal-Checker/blob/main/CONTRIBUTING.md
+    about: How to set up the extension, the branch/PR workflow, and how to fix broken selectors.
+  - name: Questions
+    url: https://github.com/ColeBallard/FB-Marketplace-Deal-Checker/issues/new?labels=question
+    about: Ask a question about using or developing the extension.
