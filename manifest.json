@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Deal Checker for Facebook Marketplace",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Checks Facebook Marketplace listings against web prices and produces a Deal Score. AI condition summaries are optional.",
     "icons": {
         "16": "icon16.png",
