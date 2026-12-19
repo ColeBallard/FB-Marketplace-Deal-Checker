@@ -1,33 +1,82 @@
+// General fallback when no usable listing price is available.
+// Wide enough for cheap goods and high-ticket items (vehicles, equipment).
+const FALLBACK_PRICE_BOUNDS = { min: 0.25, max: 1_000_000 };
+// When a listing price is known, keep scraped prices in a band around it.
+const RELATIVE_MIN_RATIO = 0.05;
+const RELATIVE_MAX_RATIO = 20;
+
+
+function parseListingPrice(value) {
+    if (typeof value === "number") {
+        return Number.isFinite(value) && value > 0 ? value : null;
+    }
+    if (typeof value !== "string") return null;
+    const match = value.replace(/,/g, "").match(/([0-9]+(?:\.[0-9]+)?)/);
+    if (!match) return null;
+    const parsed = parseFloat(match[1]);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+
+function getPriceBounds(listingPrice) {
+    const parsed = parseListingPrice(listingPrice);
+    if (parsed == null) return { ...FALLBACK_PRICE_BOUNDS };
+    const min = Math.max(FALLBACK_PRICE_BOUNDS.min, parsed * RELATIVE_MIN_RATIO);
+    const max = Math.min(
+        FALLBACK_PRICE_BOUNDS.max,
+        Math.max(parsed * RELATIVE_MAX_RATIO, min)
+    );
+    return { min, max };
+}
+
+
+function isPriceWithinBounds(value, bounds) {
+    return Number.isFinite(value) && value >= bounds.min && value <= bounds.max;
+}
+
+
+function extractDollarPrices(html, pattern, listingPrice) {
+    const bounds = getPriceBounds(listingPrice);
+    const prices = [...html.matchAll(pattern)]
+        .map((m) => parseFloat(m[1].replace(/,/g, "")))
+        .filter((v) => isPriceWithinBounds(v, bounds));
+    return dedupeCloseValues(prices);
+}
+
+
 const PROVIDERS = {
     googleShopping: {
         name: "Google Shopping",
         buildUrl: (q) => `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(q)}`,
-        parse: async (html) => {
+        parse: async (html, listingPrice) => {
             // Parse prices like $1,234.56 from Shopping results
-            const prices = [...html.matchAll(/\$\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?)/g)]
-                .map((m) => parseFloat(m[1].replace(/,/g, "")))
-                .filter((v) => !isNaN(v) && v > 20 && v < 10000); // sanity bounds for laptops
-            return dedupeCloseValues(prices);
+            return extractDollarPrices(
+                html,
+                /\$\s?([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?)/g,
+                listingPrice
+            );
         }
     },
     amazon: {
         name: "Amazon",
         buildUrl: (q) => `https://www.amazon.com/s?k=${encodeURIComponent(q)}`,
-        parse: async (html) => {
-            const prices = [...html.matchAll(/\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/g)]
-                .map((m) => parseFloat(m[1].replace(/,/g, "")))
-                .filter((v) => !isNaN(v) && v > 20 && v < 10000);
-            return dedupeCloseValues(prices);
+        parse: async (html, listingPrice) => {
+            return extractDollarPrices(
+                html,
+                /\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/g,
+                listingPrice
+            );
         }
     },
     ebay: {
         name: "eBay",
         buildUrl: (q) => `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(q)}`,
-        parse: async (html) => {
-            const prices = [...html.matchAll(/\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/g)]
-                .map((m) => parseFloat(m[1].replace(/,/g, "")))
-                .filter((v) => !isNaN(v) && v > 20 && v < 10000);
-            return dedupeCloseValues(prices);
+        parse: async (html, listingPrice) => {
+            return extractDollarPrices(
+                html,
+                /\$\s?([0-9]{1,3}(?:,[0-9]{3})?(?:\.[0-9]{2})?)/g,
+                listingPrice
+            );
         }
     }
 };
@@ -57,13 +106,13 @@ async function fetchText(url) {
 }
 
 
-async function getPricesFromProviders(query, providers = Object.keys(PROVIDERS)) {
+async function getPricesFromProviders(query, listingPrice, providers = Object.keys(PROVIDERS)) {
     const results = [];
     for (const key of providers) {
         const p = PROVIDERS[key];
         try {
             const html = await fetchText(p.buildUrl(query));
-            const prices = await p.parse(html);
+            const prices = await p.parse(html, listingPrice);
             if (prices.length) results.push({ provider: p.name, prices });
         } catch (e) {
             // swallow per‑provider errors
@@ -147,7 +196,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             const query = queryOverride || title;
 
 
-            const { results, allPrices } = await getPricesFromProviders(query);
+            const { results, allPrices } = await getPricesFromProviders(query, price);
             const stats = computeStats(allPrices) || { best: null, avg: null, median: null, worst: null, sample: 0 };
 
 

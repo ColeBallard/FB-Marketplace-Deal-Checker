@@ -36,7 +36,7 @@ The extension isn't published to the Chrome Web Store yet, so install it unpacke
 The OpenAI key is only used to summarize the listing's condition. Without a key, deal checks still run and a default condition factor of 90% is used.
 
 1. Right-click the extension icon and choose **Options**, or open the popup and click **Options: OpenAI key & model**.
-2. Paste your OpenAI API key into **OpenAI API Key**.
+2. Paste your OpenAI API key into **OpenAI API Key**. The field is masked by default; use **Show** if you need to check what you entered.
 3. Optionally enter a model name in **Model** (defaults to `gpt-4o-mini`).
 4. Click **Save**. The key and model are stored locally in your browser with `chrome.storage.local` and are only sent to the OpenAI API.
 
@@ -60,7 +60,7 @@ Starting from 50, the score goes up when the listing is cheaper than the market 
 
 ## Known limitations
 
-- Price extraction keeps only prices between $20 and $10,000 (a range originally tuned for laptops), so very cheap or very expensive items may not get accurate market data.
+- Price extraction keeps scraped market prices that fall within bounds based on the listing price when one is available (about 5% to 20× that price), or a general fallback range of $0.25–$1,000,000 when no listing price can be read. Extreme outliers can still be dropped.
 - Facebook changes its Marketplace layout often, which can break the selectors used to read listings. Please report breakages with the **Broken Facebook Marketplace selector** issue template.
 - Price sources are scraped from search result pages, which can change or block automated requests.
 

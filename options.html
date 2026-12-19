@@ -11,9 +11,11 @@
 <body>
     <div class="wrap">
         <h1>Options</h1>
-        <label>OpenAI API Key
-            <input id="apiKey" placeholder="sk-..." />
-        </label>
+        <label for="apiKey">OpenAI API Key</label>
+        <div class="secret-field">
+            <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            <button type="button" id="toggleApiKey" aria-controls="apiKey" aria-pressed="false" aria-label="Show API key">Show</button>
+        </div>
         <label>Model (default: gpt-4o-mini)
             <input id="model" placeholder="gpt-4o-mini" />
         </label>

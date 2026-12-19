@@ -18,7 +18,7 @@
         "https://www.google.com/*",
         "https://www.amazon.com/*",
         "https://www.ebay.com/*",
-        "*://*/*"
+        "https://api.openai.com/*"
     ],
     "content_scripts": [
         {
