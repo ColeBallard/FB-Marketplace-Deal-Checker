@@ -1,0 +1,77 @@
+name: Broken Facebook Marketplace selector
+description: The extension can't read the title, price, or description from a Marketplace listing (often after a Facebook layout change)
+title: "[Selector]: "
+labels: ["bug", "selector-breakage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Facebook changes its Marketplace markup often, which can break the selectors the extension uses to read listings.
+        Current selectors in `getListingInfo` (`content_script.js`): title `h1 span`, price `h1 ~ div span`, location `a[href*='/marketplace/'] span`, details = first `span` containing `Price:`.
+        The popup (`collectOnPage` in `popup.js`) uses different logic: `h1, h2` for the title and the first `$...` amount in the page text for the price.
+  - type: checkboxes
+    id: fields
+    attributes:
+      label: Which fields are failing?
+      options:
+        - label: Title
+        - label: Price
+        - label: Description / details
+        - label: Floating "Deal Check" button doesn't appear
+        - label: Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: entry_point
+    attributes:
+      label: Where does it fail?
+      options:
+        - Floating "Deal Check" button on the page
+        - Extension popup
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happens?
+      description: e.g. the alert "Could not extract title/price from this page.", a wrong price, or a missing title.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Marketplace item URL
+      description: Only share public URLs.
+    validations:
+      required: false
+  - type: input
+    id: page_type
+    attributes:
+      label: Page type / category
+      placeholder: e.g. item detail page for a laptop, vehicle listing, mobile site (m.facebook.com)
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 131 on macOS
+    validations:
+      required: false
+  - type: textarea
+    id: html
+    attributes:
+      label: Sanitized HTML snippet around the affected element (optional)
+      description: In DevTools, inspect the title/price element and copy a small snippet of the surrounding HTML. Remove personal info such as seller names, profile links, and locations.
+      render: html
+    validations:
+      required: false
+  - type: textarea
+    id: selector
+    attributes:
+      label: Suggested new selector (optional)
+      description: If you found an element or attribute that works on the current layout, share it here.
+    validations:
+      required: false
