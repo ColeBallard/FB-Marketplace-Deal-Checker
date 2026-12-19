@@ -1,5 +1,5 @@
 const PROVIDER_DEFAULTS = {
-    openai: { model: "gpt-4o-mini", origins: [], requiresKey: true },
+    openai: { model: "gpt-4o-mini", origins: ["https://api.openai.com/*"], requiresKey: true },
     anthropic: { model: "claude-3-5-haiku-latest", origins: ["https://api.anthropic.com/*"], requiresKey: true },
     gemini: { model: "gemini-2.0-flash", origins: ["https://generativelanguage.googleapis.com/*"], requiresKey: true },
     ollama: { model: "llama3.2", origins: ["http://localhost/*", "http://127.0.0.1/*"], requiresKey: false }
@@ -50,9 +50,13 @@ async function loadSettings() {
     syncProviderUi();
 }
 
-async function ensureProviderPermission(provider) {
-    const origins = PROVIDER_DEFAULTS[provider].origins;
+async function ensureProviderPermission(provider, apiKey) {
+    const defaults = PROVIDER_DEFAULTS[provider];
+    const origins = defaults.origins;
     if (!origins.length) return true;
+    // Price comps work with no key. Only ask for the optional AI host when the
+    // user is actually enabling that provider.
+    if (defaults.requiresKey && !apiKey) return true;
     const already = await chrome.permissions.contains({ origins });
     if (already) return true;
     return await chrome.permissions.request({ origins });
@@ -78,7 +82,7 @@ document.getElementById("save").addEventListener("click", async () => {
     const ollamaBaseUrl = document.getElementById("ollamaBaseUrl").value.trim() || "http://127.0.0.1:11434";
     const msg = document.getElementById("msg");
 
-    const granted = await ensureProviderPermission(provider);
+    const granted = await ensureProviderPermission(provider, apiKey);
     if (!granted) {
         msg.textContent = "Permission for that provider was not granted. Price comps still work without it.";
         return;

@@ -1,4 +1,4 @@
-# FB Marketplace Deal Checker (MV3)
+# Deal Checker for Facebook Marketplace (MV3)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)](manifest.json)
@@ -8,6 +8,8 @@
 A Chrome extension that adds a one-click **Deal Check** for Facebook Marketplace listings. It reads the listing's title and price, searches the web (Google Shopping, Amazon, and eBay) to estimate market prices, optionally asks an LLM to summarize the item's condition, and produces a **Deal Score** from 0 to 100 so you can quickly tell whether a listing is under, at, or above market.
 
 **Price comps and Deal Score work out of the box with no API key.** Adding an LLM API key is completely optional and only used for AI condition summaries.
+
+Privacy policy: [PRIVACY.md](PRIVACY.md)
 
 ![Deal Check popup](docs/images/popup.png)
 
@@ -49,7 +51,9 @@ Price comparisons and the Deal Score do **not** require an API key. Without a ke
 2. Leave the provider on **OpenAI**, or choose Anthropic (Claude), Google Gemini, or Ollama.
 3. Optionally paste an API key. The field is masked by default; use **Show** if you need to check what you entered. Ollama does not need a key.
 4. Optionally enter a model name (OpenAI defaults to `gpt-4o-mini`).
-5. Click **Save**. Keys and models are stored locally in your browser with `chrome.storage.local` and are only sent to the selected provider.
+5. Click **Save**. If you entered a key (or selected Ollama), Chrome asks for optional host access to that provider. Keys and models are stored locally in your browser with `chrome.storage.local` and are only sent to the selected provider.
+
+See [PRIVACY.md](PRIVACY.md) for what the extension reads, stores, and sends.
 
 ## Usage
 
@@ -95,6 +99,10 @@ Good places to start:
 - Issues labeled [help wanted](https://github.com/ColeBallard/FB-Marketplace-Deal-Checker/labels/help%20wanted)
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) in all project spaces.
+
+## Privacy
+
+The extension has no developer backend, analytics, or ads. Details are in the [privacy policy](PRIVACY.md). Chrome Web Store listing copy and image assets live in [`docs/chrome-web-store/`](docs/chrome-web-store/).
 
 ## License
 

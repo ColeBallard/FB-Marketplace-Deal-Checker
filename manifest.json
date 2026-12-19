@@ -1,6 +1,6 @@
 {
     "manifest_version": 3,
-    "name": "FB Marketplace Deal Checker",
+    "name": "Deal Checker for Facebook Marketplace",
     "version": "0.1.0",
     "description": "Checks Facebook Marketplace listings against web prices and produces a Deal Score. AI condition summaries are optional.",
     "icons": {
@@ -17,10 +17,10 @@
         "https://*.facebook.com/*",
         "https://www.google.com/*",
         "https://www.amazon.com/*",
-        "https://www.ebay.com/*",
-        "https://api.openai.com/*"
+        "https://www.ebay.com/*"
     ],
     "optional_host_permissions": [
+        "https://api.openai.com/*",
         "https://api.anthropic.com/*",
         "https://generativelanguage.googleapis.com/*",
         "http://localhost/*",
