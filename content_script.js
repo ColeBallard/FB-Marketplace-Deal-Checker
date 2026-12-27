@@ -64,7 +64,7 @@
         showOverlay({ title, price, ...data });
     }
 
-    function showOverlay({ title, price, query, providers, stats, ai, score }) {
+    function showOverlay({ title, price, query, providers, stats, ai, score, outliersRemoved }) {
         document.getElementById(OVERLAY_ID)?.remove();
         const overlay = document.createElement("div");
         overlay.id = OVERLAY_ID;
@@ -99,7 +99,7 @@
     <div style="margin-top:6px;font-size:13px;">Query used: <code>${escapeHtml(query)}</code></div>
     <hr/>
     ${stats?.avg ? `
-      <div style="font-size:13px;">Market avg: <b>$${escapeHtml(stats.avg)}</b> (median $${escapeHtml(stats.median)}, best $${escapeHtml(stats.best)}, n=${escapeHtml(stats.sample)})</div>
+      <div style="font-size:13px;">Market avg: <b>$${escapeHtml(stats.avg)}</b> (median $${escapeHtml(stats.median)}, best $${escapeHtml(stats.best)}, n=${escapeHtml(stats.sample)}${outliersRemoved > 0 ? `, ${escapeHtml(outliersRemoved)} outlier${outliersRemoved === 1 ? "" : "s"} removed` : ""})</div>
     ` : `<div style="font-size:13px;color:#b00;">No market prices found.</div>`}
     <div style="margin-top:8px;font-size:13px;">Condition (AI): ${escapeHtml(ai?.summary || "")}</div>
     <div style="margin-top:10px;font-size:13px;">Condition factor: <b>${Math.round((ai?.conditionFactor || 0.9) * 100)}%</b></div>

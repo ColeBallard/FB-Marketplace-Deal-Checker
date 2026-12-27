@@ -4,6 +4,9 @@ import {
     computeStats,
     dealScore,
     extractDollarPrices,
+    filterOutliers,
+    normalizeEnabledProviders,
+    normalizeOutlierFilter,
     parseListingPrice
 } from "./pricing.js";
 import { migrateLlmSettings, summarizeCondition } from "./llm_providers.js";
@@ -42,6 +45,7 @@ async function getPricesFromProviders(query, listingPrice, providers = Object.ke
     const results = [];
     for (const key of providers) {
         const p = PROVIDERS[key];
+        if (!p) continue;
         try {
             const html = await fetchText(p.buildUrl(query));
             const prices = await p.parse(html, listingPrice);
@@ -52,6 +56,14 @@ async function getPricesFromProviders(query, listingPrice, providers = Object.ke
     }
     const all = results.flatMap((r) => r.prices);
     return { results, allPrices: all };
+}
+
+async function loadStoredFilterSettings() {
+    const stored = await chrome.storage.local.get(["enabled_providers", "outlier_filter"]);
+    return {
+        enabledProviders: normalizeEnabledProviders(stored.enabled_providers, Object.keys(PROVIDERS)),
+        outlierFilter: normalizeOutlierFilter(stored.outlier_filter)
+    };
 }
 
 async function loadStoredLlmSettings() {
@@ -89,10 +101,26 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 return;
             }
 
+            const filterSettings = await loadStoredFilterSettings();
+            if (!filterSettings.enabledProviders.length) {
+                sendResponse({
+                    ok: false,
+                    error: "No price sources enabled. Enable at least one source in Options."
+                });
+                return;
+            }
             const settings = await loadStoredLlmSettings();
             const query = queryOverride || title;
-            const { results, allPrices } = await getPricesFromProviders(query, listingPrice);
-            const stats = computeStats(allPrices) || { best: null, avg: null, median: null, worst: null, sample: 0 };
+            const { results, allPrices } = await getPricesFromProviders(
+                query,
+                listingPrice,
+                filterSettings.enabledProviders
+            );
+            const { prices: filteredPrices, removed: outliersRemoved } = filterOutliers(
+                allPrices,
+                filterSettings.outlierFilter
+            );
+            const stats = computeStats(filteredPrices) || { best: null, avg: null, median: null, worst: null, sample: 0 };
             const ai = await summarizeCondition({
                 provider: settings.provider,
                 apiKey: settings.apiKey,
@@ -110,7 +138,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
             sendResponse({
                 ok: true,
-                data: { query, providers: results, stats, ai, score, listingPrice }
+                data: {
+                    query,
+                    providers: results,
+                    stats,
+                    ai,
+                    score,
+                    listingPrice,
+                    outlierFilter: filterSettings.outlierFilter,
+                    outliersRemoved
+                }
             });
         }
     })();
