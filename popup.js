@@ -35,7 +35,7 @@ async function collectListing(tab) {
 }
 
 function render(out, data) {
-    const { title, price, stats, ai, score, providers } = data;
+    const { title, price, stats, ai, score, providers, outliersRemoved } = data;
     const providerHtml = (providers || []).map((p) => {
         const samples = (p.prices || []).slice(0, 6).map((x) => `$${escapeHtml(x)}`).join(", ");
         return `<div><b>${escapeHtml(p.provider)}:</b> ${samples}</div>`;
@@ -45,7 +45,7 @@ function render(out, data) {
 <div class="blk">
 <div class="ttl">${escapeHtml(title)}</div>
 <div>Listing: <b>$${escapeHtml(formatPrice(price))}</b></div>
-${stats?.avg ? `<div>Market avg: <b>$${escapeHtml(stats.avg)}</b> (best $${escapeHtml(stats.best)}, n=${escapeHtml(stats.sample)})</div>` : "<div>No market prices found</div>"}
+${stats?.avg ? `<div>Market avg: <b>$${escapeHtml(stats.avg)}</b> (best $${escapeHtml(stats.best)}, n=${escapeHtml(stats.sample)}${outliersRemoved > 0 ? `, ${escapeHtml(outliersRemoved)} outlier${outliersRemoved === 1 ? "" : "s"} removed` : ""})</div>` : "<div>No market prices found</div>"}
 <div>Deal Score: <b>${escapeHtml(score)}</b></div>
 <details><summary>Condition (AI)</summary><div>${escapeHtml(ai?.summary || "")}</div></details>
 <details><summary>Providers</summary>${providerHtml}</details>

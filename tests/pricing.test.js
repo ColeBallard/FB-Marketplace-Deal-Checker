@@ -4,11 +4,15 @@ import {
     computeStats,
     dealScore,
     dedupeCloseValues,
+    DEFAULT_ENABLED_PROVIDERS,
     extractDollarPrices,
+    filterOutliers,
     getPriceBounds,
     GOOGLE_PRICE_PATTERN,
     isPriceWithinBounds,
     MARKETPLACE_PRICE_PATTERN,
+    normalizeEnabledProviders,
+    normalizeOutlierFilter,
     parseListingPrice
 } from "../pricing.js";
 
@@ -148,5 +152,72 @@ describe("dealScore", () => {
         });
         assert.equal(score, 50);
         assert.equal(Number.isNaN(score), false);
+    });
+});
+
+describe("normalizeEnabledProviders", () => {
+    it("defaults to all providers when unset or non-array", () => {
+        assert.deepEqual(normalizeEnabledProviders(undefined), DEFAULT_ENABLED_PROVIDERS);
+        assert.deepEqual(normalizeEnabledProviders(null), DEFAULT_ENABLED_PROVIDERS);
+        assert.deepEqual(normalizeEnabledProviders("amazon"), DEFAULT_ENABLED_PROVIDERS);
+    });
+
+    it("dedupes, drops unknown keys, and preserves an explicit empty list", () => {
+        assert.deepEqual(normalizeEnabledProviders(["ebay", "unknown", "ebay"]), ["ebay"]);
+        assert.deepEqual(normalizeEnabledProviders([]), []);
+    });
+});
+
+describe("normalizeOutlierFilter", () => {
+    it("accepts valid modes and defaults invalid values to off", () => {
+        assert.equal(normalizeOutlierFilter("off"), "off");
+        assert.equal(normalizeOutlierFilter("iqr"), "iqr");
+        assert.equal(normalizeOutlierFilter("trimmed"), "trimmed");
+        assert.equal(normalizeOutlierFilter("bogus"), "off");
+        assert.equal(normalizeOutlierFilter(undefined), "off");
+    });
+});
+
+describe("filterOutliers", () => {
+    it("leaves prices untouched when mode is off or sample size is under 4", () => {
+        assert.deepEqual(filterOutliers([10, 100, 110, 900], "off"), {
+            prices: [10, 100, 110, 900],
+            removed: 0
+        });
+        assert.deepEqual(filterOutliers([10, 100, 900], "iqr"), {
+            prices: [10, 100, 900],
+            removed: 0
+        });
+        assert.deepEqual(filterOutliers([10, 100, 900], "trimmed"), {
+            prices: [10, 100, 900],
+            removed: 0
+        });
+    });
+
+    it("removes extreme low and high outliers with IQR while keeping normal values", () => {
+        assert.deepEqual(filterOutliers([10, 100, 105, 110, 115, 900], "iqr"), {
+            prices: [100, 105, 110, 115],
+            removed: 2
+        });
+        assert.deepEqual(filterOutliers([100, 105, 110, 115, 120], "iqr"), {
+            prices: [100, 105, 110, 115, 120],
+            removed: 0
+        });
+        assert.deepEqual(filterOutliers([100, 100, 100, 100], "iqr"), {
+            prices: [100, 100, 100, 100],
+            removed: 0
+        });
+    });
+
+    it("drops a symmetric fraction from both ends with trimmed mode", () => {
+        assert.deepEqual(filterOutliers([10, 100, 110, 900], "trimmed"), {
+            prices: [100, 110],
+            removed: 2
+        });
+        const twenty = Array.from({ length: 20 }, (_, i) => (i + 1) * 10);
+        const trimmed = filterOutliers(twenty, "trimmed");
+        assert.equal(trimmed.removed, 4);
+        assert.equal(trimmed.prices[0], 30);
+        assert.equal(trimmed.prices.at(-1), 180);
     });
 });

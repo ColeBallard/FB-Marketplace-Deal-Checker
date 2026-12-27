@@ -25,7 +25,7 @@ Privacy policy: [PRIVACY.md](PRIVACY.md)
 - Shows the best, average, and median market price, the number of price samples, and per-provider price samples.
 - Calculates a **Deal Score** (0–100) based on how the listing price compares with the market average and best price, scaled by the AI-rated condition.
 - Popup lets you override the search query (for example, to search for a more specific model).
-- Options page to choose an optional AI provider (OpenAI by default, plus Anthropic Claude, Google Gemini, or local Ollama). Keys and model names are stored locally in `chrome.storage.local`.
+- Options page to enable/disable individual price sources (Google Shopping, Amazon, eBay), choose optional outlier filtering (Off, IQR, or Trimmed mean), and configure an optional AI provider (OpenAI by default, plus Anthropic Claude, Google Gemini, or local Ollama). All settings are stored locally in `chrome.storage.local`.
 - Plain JavaScript with no build step and no runtime dependencies.
 
 ## Install (Developer Mode)
@@ -43,7 +43,16 @@ The extension isn't published to the Chrome Web Store yet, so install it unpacke
 
 You can also download a release zip from GitHub Releases, unzip it, and load the unpacked folder.
 
-## Setup: AI API key (optional)
+## Setup: Price sources, outlier filtering, and AI API key (optional)
+
+All three price sources (**Google Shopping**, **Amazon**, and **eBay**) are enabled by default and outlier filtering defaults to **Off**, so results match default behavior out of the box.
+
+- **Price sources (`enabled_providers`):** uncheck any source in **Options** to stop fetching it and omit it from provider price samples. If every source is disabled, a Deal Check reports a clear error asking you to re-enable at least one source.
+- **Outlier filtering (`outlier_filter`):** choose how scraped prices are cleaned before market statistics and the Deal Score are calculated:
+  - **Off** (default): keeps all in-bounds prices.
+  - **IQR**: removes prices below `Q1 − 1.5 × IQR` or above `Q3 + 1.5 × IQR` (when at least 4 samples are present).
+  - **Trimmed mean**: drops 10% from each end of the sorted samples (at least 1 from each end when 4 or more samples are present).
+  Keyword-based accessory/parts title filtering is left as a follow-up so provider parsers do not depend on fragile title scraping.
 
 Price comparisons and the Deal Score do **not** require an API key. Without a key, deal checks still run and a default condition factor of 90% is used.
 

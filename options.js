@@ -5,6 +5,14 @@ const PROVIDER_DEFAULTS = {
     ollama: { model: "llama3.2", origins: ["http://localhost/*", "http://127.0.0.1/*"], requiresKey: false }
 };
 
+const PRICE_SOURCE_INPUTS = [
+    { key: "googleShopping", id: "sourceGoogleShopping" },
+    { key: "amazon", id: "sourceAmazon" },
+    { key: "ebay", id: "sourceEbay" }
+];
+
+const OUTLIER_FILTERS = ["off", "iqr", "trimmed"];
+
 function selectedProvider() {
     return document.getElementById("provider").value || "openai";
 }
@@ -29,7 +37,9 @@ async function loadSettings() {
         "gemini_api_key",
         "gemini_model",
         "ollama_model",
-        "ollama_base_url"
+        "ollama_base_url",
+        "enabled_providers",
+        "outlier_filter"
     ]);
     const provider = PROVIDER_DEFAULTS[stored.llm_provider] ? stored.llm_provider : "openai";
     document.getElementById("provider").value = provider;
@@ -47,6 +57,14 @@ async function loadSettings() {
     document.getElementById("apiKey").value = stored.llm_api_key || keyByProvider[provider] || "";
     document.getElementById("model").value = stored.llm_model || modelByProvider[provider] || "";
     document.getElementById("ollamaBaseUrl").value = stored.ollama_base_url || "http://127.0.0.1:11434";
+    const enabled = Array.isArray(stored.enabled_providers)
+        ? new Set(stored.enabled_providers)
+        : new Set(PRICE_SOURCE_INPUTS.map((s) => s.key));
+    for (const source of PRICE_SOURCE_INPUTS) {
+        document.getElementById(source.id).checked = enabled.has(source.key);
+    }
+    const outlierFilter = OUTLIER_FILTERS.includes(stored.outlier_filter) ? stored.outlier_filter : "off";
+    document.getElementById("outlierFilter").value = outlierFilter;
     syncProviderUi();
 }
 
@@ -88,11 +106,19 @@ document.getElementById("save").addEventListener("click", async () => {
         return;
     }
 
+    const enabledProviders = PRICE_SOURCE_INPUTS
+        .filter((source) => document.getElementById(source.id).checked)
+        .map((source) => source.key);
+    const rawOutlierFilter = document.getElementById("outlierFilter").value;
+    const outlierFilter = OUTLIER_FILTERS.includes(rawOutlierFilter) ? rawOutlierFilter : "off";
+
     const update = {
         llm_provider: provider,
         llm_api_key: apiKey,
         llm_model: model,
-        ollama_base_url: ollamaBaseUrl
+        ollama_base_url: ollamaBaseUrl,
+        enabled_providers: enabledProviders,
+        outlier_filter: outlierFilter
     };
     if (provider === "openai") {
         update.openai_api_key = apiKey;
@@ -108,6 +134,8 @@ document.getElementById("save").addEventListener("click", async () => {
     }
 
     await chrome.storage.local.set(update);
-    msg.textContent = "Saved! Stored locally in chrome.storage.";
+    msg.textContent = enabledProviders.length
+        ? "Saved! Stored locally in chrome.storage."
+        : "Saved! No price sources are enabled — enable at least one before running a Deal Check.";
     setTimeout(() => { msg.textContent = ""; }, 2000);
 });

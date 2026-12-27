@@ -34,6 +34,30 @@
         <label>Model
             <input id="model" placeholder="gpt-4o-mini" />
         </label>
+        <hr class="section-divider" />
+        <h2>Price sources</h2>
+        <p class="sub">Choose which marketplaces to search for price comparisons.</p>
+        <div class="checkbox-group">
+            <label class="checkbox-row">
+                <input type="checkbox" id="sourceGoogleShopping" value="googleShopping" checked />
+                <span>Google Shopping</span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" id="sourceAmazon" value="amazon" checked />
+                <span>Amazon</span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" id="sourceEbay" value="ebay" checked />
+                <span>eBay</span>
+            </label>
+        </div>
+        <label for="outlierFilter">Outlier filtering</label>
+        <select id="outlierFilter">
+            <option value="off">Off (default)</option>
+            <option value="iqr">IQR (drop extreme lows and highs)</option>
+            <option value="trimmed">Trimmed mean (drop 10% from each end)</option>
+        </select>
+        <p class="sub">Applied before market statistics and Deal Score are calculated.</p>
         <button id="save">Save</button>
         <div id="msg" class="sub"></div>
     </div>
